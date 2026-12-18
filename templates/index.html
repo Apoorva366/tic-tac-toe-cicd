@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe | CircleCI DevOps Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --cell: #334155;
+      --cell-hover: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --x-color: #38bdf8;
+      --o-color: #fb7185;
+      --accent: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+      padding: 1rem;
+    }
+
+    .container {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .score-box {
+      background: var(--bg);
+      padding: 0.6rem 0.4rem;
+      border-radius: 10px;
+    }
+
+    .score-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .score-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+
+    .score-x { color: var(--x-color); }
+    .score-o { color: var(--o-color); }
+
+    .status {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1.1rem;
+      min-height: 1.6rem;
+    }
+
+    .status.win {
+      color: var(--accent);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      background: var(--cell);
+      border: none;
+      border-radius: 12px;
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      background: var(--cell-hover);
+      transform: translateY(-1px);
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+
+    .restart-btn {
+      width: 100%;
+      padding: 0.8rem 1.2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background: #3b82f6;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .restart-btn:hover {
+      background: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Tic-Tac-Toe</h1>
+    <p class="subtitle">Flask + Docker + CircleCI CI/CD</p>
+
+    <section class="scoreboard" aria-label="Score Counter">
+      <div class="score-box">
+        <div class="score-label">Player X</div>
+        <div class="score-value score-x" id="score-x">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">Draws</div>
+        <div class="score-value" id="score-draws">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">Player O</div>
+        <div class="score-value score-o" id="score-o">0</div>
+      </div>
+    </section>
+
+    <div class="status" id="status">Player X's turn</div>
+
+    <section class="board" id="board" aria-label="3x3 Game Board">
+      <button class="cell" data-index="0" aria-label="Cell 1"></button>
+      <button class="cell" data-index="1" aria-label="Cell 2"></button>
+      <button class="cell" data-index="2" aria-label="Cell 3"></button>
+      <button class="cell" data-index="3" aria-label="Cell 4"></button>
+      <button class="cell" data-index="4" aria-label="Cell 5"></button>
+      <button class="cell" data-index="5" aria-label="Cell 6"></button>
+      <button class="cell" data-index="6" aria-label="Cell 7"></button>
+      <button class="cell" data-index="7" aria-label="Cell 8"></button>
+      <button class="cell" data-index="8" aria-label="Cell 9"></button>
+    </section>
+
+    <button class="restart-btn" id="restart-btn">Restart</button>
+  </main>
+
+  <script>
+    const cells = document.querySelectorAll(".cell");
+    const statusEl = document.getElementById("status");
+    const scoreXEl = document.getElementById("score-x");
+    const scoreOEl = document.getElementById("score-o");
+    const scoreDrawsEl = document.getElementById("score-draws");
+    const restartBtn = document.getElementById("restart-btn");
+
+    function render(state) {
+      const gameOver = Boolean(state.winner || state.is_draw);
+
+      cells.forEach((cell, idx) => {
+        const value = state.board[idx];
+        cell.textContent = value;
+        cell.classList.remove("x", "o");
+        if (value === "X") cell.classList.add("x");
+        if (value === "O") cell.classList.add("o");
+        cell.disabled = Boolean(value) || gameOver;
+      });
+
+      statusEl.textContent = state.status_message;
+      statusEl.classList.toggle("win", Boolean(state.winner));
+      scoreXEl.textContent = state.scores.X;
+      scoreOEl.textContent = state.scores.O;
+      scoreDrawsEl.textContent = state.scores.Draws;
+    }
+
+    async function loadState() {
+      const res = await fetch("/api/state");
+      const state = await res.json();
+      render(state);
+    }
+
+    cells.forEach((cell) => {
+      cell.addEventListener("click", async () => {
+        const index = Number(cell.dataset.index);
+        const res = await fetch("/api/move", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ index }),
+        });
+        if (res.ok) {
+          const state = await res.json();
+          render(state);
+        }
+      });
+    });
+
+    restartBtn.addEventListener("click", async () => {
+      const res = await fetch("/api/restart", { method: "POST" });
+      if (res.ok) {
+        const state = await res.json();
+        render(state);
+      }
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
