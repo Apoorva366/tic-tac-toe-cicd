@@ -87,3 +87,6 @@ In CircleCI **Project Settings -> Environment Variables**, add:
 8. **Branch Protection**: GitHub `main` branch protection rule requiring PRs and the CircleCI status check.
 9. **Build & Push Steps + Docker Hub**: CircleCI `build-and-push` **Steps** tab showing smoke test + push, and the image tags on Docker Hub.
 10. **Running Locally via Docker**: Terminal running `docker pull` / `docker run -p 8080:8080 ...` and the Tic-Tac-Toe game open in the browser at `http://localhost:8080`.
+
+## Development Update
+This project uses GitHub for version control and pull request management.
